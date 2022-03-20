@@ -26,6 +26,8 @@ System.assertEquals('return 1', returnValue);
 | Production, Developer | <a target="_blank" href="https://login.salesforce.com/packaging/installPackage.apexp?p0=04t2v000007GUCxAAO"><img src="https://github.com/apexfarm/ApexTestKit/raw/master/docs/images/deploy-button.png"></a> | ver 4.0.0 preview |
 | Sandbox               | <a target="_blank" href="https://test.salesforce.com/packaging/installPackage.apexp?p0=04t2v000007GUCxAAO"><img src="https://github.com/apexfarm/ApexTestKit/raw/master/docs/images/deploy-button.png"></a> | ver 4.0.0 preview |
 
+Please give your feedback in GitHub issue [v4.0 with BDD](https://github.com/apexfarm/ApexTestKit/issues/34), any missing features or API suggestions are welcomed. Also please help give a star if you like the BDD feature, it might help accelerate the release :).
+
 ## Table of Contents
 
 - [Given Statements](#given-statements)
