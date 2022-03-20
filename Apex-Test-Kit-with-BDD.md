@@ -1,8 +1,8 @@
 ![](https://img.shields.io/badge/version-4.0.0%20preview-orange.svg) ![](https://img.shields.io/badge/build-passing-brightgreen.svg) ![](https://img.shields.io/badge/coverage-93%25-brightgreen.svg)
 
-[Mockito](https://site.mockito.org/) BDD flavor has been brought into Apex Test Kit with some twists. Some features are still under development during 4.0.0 preview, such as:
+[Mockito](https://site.mockito.org/) BDD flavor has been brought into Apex Test Kit with some twists. Some developments are still needed before its final release, such as:
 
-1. Implement "in order" verification.
+1. Implement "in order" verification. (This is the only major feature currently missing.)
 2. Add more exceptions and guards to help developers understand how to use the BDD API correctly.
 3. Add more unit tests to cover wide variety scenarios.
 
