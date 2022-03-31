@@ -256,7 +256,7 @@ ATK.given(mock.doWithInteger((Integer) ATK.gt(10))).willReturn('> 10');
 | ---- | ---- |
 | `SObject sObjectWithId(Id value)` | `ATK.sObjectWithId(accountId)` |
 | `SObject sObjectWithName(String value)` | `ATK.sObjectWithName('Salesforce')` |
-| `SObject sObjectWith(SObjectField field, Object value)` | `ATK.sObjectWithId(Account.Name, 'Salesforce')` |
+| `SObject sObjectWith(SObjectField field, Object value)` | `ATK.sObjectWith(Account.Name, 'Salesforce')` |
 | `SObject sObjectWith(Map<SObjectField, Object> value)` | `ATK.sObjectWith(new Map<SObjectField, Object> {})` |
 | `LIst<SObject> sObjectListWith(SObjectField field, Object value)` | `ATK.sObjectListWith(Opportunity.StageName, 'Open')` |
 | `LIst<SObject> sObjectListWith(Map<SObjectField, Object> value)` | `ATK.sObjectListWith(new Map<SObjectField, Object> {})` |
