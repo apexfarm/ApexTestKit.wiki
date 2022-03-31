@@ -235,9 +235,9 @@ ATK.given(mock.doWithInteger((Integer) ATK.gt(10))).willReturn('> 10');
 | `gte(Object value)` | Greater than or equal to the given value. | `ATK.gte(10.0D).asDouble()` |
 | `lt(Object value)` | Less than the given value. | `ATK.lt(10.0).asDecimal()` |
 | `lte(Object value)` | Less than or equal to the given value. | `ATK.lte(Date.today()).asDate()` |
-| `between(Object min, Object max)` | Between the given values. `min` and `max` values are included, same behavior as the `BETWEEN` keyword used in SQL. | `ATK.between(1, 10).Integer()` |
-| `between(Object min, Object max, Boolean inclusive)` | `inclusive = false` to exclude boundary values. | `ATK.between(1, 10, true).Integer()` |
-| `between(Object min, Boolean minInclusive, Object max, Boolean maxInclusive)` | Finer control to the `min` and `max` inclusive behaviors. | `ATK.between(1, false, 10, true).Integer()` |
+| `between(Object min, Object max)` | Between the given values. `min` and `max` values are included, same behavior as the `BETWEEN` keyword used in SQL. | `ATK.between(1, 10).asInteger()` |
+| `between(Object min, Object max, Boolean inclusive)` | `inclusive = false` to exclude boundary values. | `ATK.between(1, 10, true).asInteger()` |
+| `between(Object min, Boolean minInclusive, Object max, Boolean maxInclusive)` | Finer control to the `min` and `max` inclusive behaviors. | `ATK.between(1, false, 10, true).asInteger()` |
 
 #### Strings
 
