@@ -139,7 +139,7 @@ Please consider the following five rules carefully before define stubs in the gi
 ```java
 YourClass mock = (YourClass) ATK.mock(YourClass.class);
 
-// 1. Given Statements must defined between ATK.startStubbing() and ATK.stopStubbing().
+// 1. Given Statements must be defined between ATK.startStubbing() and ATK.stopStubbing().
 ATK.startStubbing();
 
 // 2. The following two flavors define the same behavior. 
@@ -154,7 +154,7 @@ ATK.given(mock.doWithInteger(ATK.anyInteger())).willReturn('any');
 ATK.given(mock.doWithInteger(ATK.gte(1)).willReturn('>=1');
 
 // 5. Latter Stub with same arguments can override the former one.
-ATK.given(mock.doWithInteger(1).willReturn('one');           // 5-1. Cannot be matched
+ATK.given(mock.doWithInteger(1).willReturn('one');           // 5-1. Will be overriden
 ATK.given(mock.doWithInteger(ATK.gte(1)).willReturn('>=1');  // 5-2. Will be matched
 
 ATK.stopStubbing();
@@ -162,7 +162,7 @@ ATK.stopStubbing();
 
 ### 3.2 Answers
 
-Here are the APIs to define answers for the stubs in the give steps.
+Here are the APIs to define answers for the stubs in the given steps.
 
 | API Name                        | Description                                                  |
 | ------------------------------- | ------------------------------------------------------------ |
@@ -206,7 +206,7 @@ ATK.given(mock.doWithInteger(1)).willAnswer(new YourCustomAnswer()); // mock is 
 | `Object mock`               | The mock object.                                             |
 | `Type mockType`             | The mock type.                                               |
 | `ATK.Method method`         | The method metadata, also reference to `ATK.method` properties below. |
-| `List<Object> arguments`    | The `Arguments` passed into the invocation.                  |
+| `List<Object> arguments`    | The arguments passed into the invocation.                    |
 
 | `ATK.Method` Properties   | Description                 |
 | ------------------------- | --------------------------- |
@@ -244,14 +244,18 @@ This is the only flavor to declare then statements. And as the same as given sta
 
 ### 4.2 In-Order  Verification
 
+Interactions called in "when" step, must be verified in their invocation order in "then" step.
+
 ```java
 YourClass mock = (YourClass) ATK.mock(YourClass.class, ATK.withSettings().lenient());
 
+// When
 mock.doWithInteger(1);
 mock.doWithInteger(1);
 mock.doWithInteger(2);
 mock.doWithInteger(1);
 
+// Then
 ATK.InOrder inOrder = ATK.InOrder(mock);
 
 ((YourClass) ATK.then(mock).should(inOrder).times(2)).doWithInteger(1);
@@ -273,7 +277,7 @@ Not all verification modes are supported by in-order verifications. Please stick
 
 ### 4.3 Assert Messages
 
-Here are sample assertion messages. The generated method signature could be different than the one defined in the test classes, such as all exact values will be replaced by `ATK.eq()` matchers. In future this is an area I will continuously improve, to help developers better understand the message contexts.
+Here are sample assertion messages. The generated method signature could be different than the one defined in the test classes, such as all exact values will be replaced by `ATK.eq()` matchers. In future this is an area to be continuously improved, to help developers better understand the message contexts.
 
 ```
 Expected "[ATKMockTest].doWithIntegers(ATK.eq(1))" to be called 1 time(s). But has been called 0 time(s).
@@ -297,8 +301,6 @@ ATK.given(mock.doWithIntegers(1, 2, ATK.eqInteger(3)).willReturn('1, 2, 3');
 ### 5.1 Type Matchers
 
 #### Any Types
-
-Please supply exactly the same type used by the matched argument, neither ancestor nor descendent types are allowed.
 
 | API Name                     | Description                                          | Example                      |
 | ---------------------------- | ---------------------------------------------------- | ---------------------------- |
