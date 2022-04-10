@@ -79,10 +79,10 @@ As you have already seen, settings can be applied at three levels from high to l
 ```
 +------------------------------+
 |        +------------------+  |
-|        |      +--------+  |  |
-| global | mock |  stub  |  |  |
-|        |      +--------|  |  |
-|        +------------------+  |
+|        |      +--------+  |  |   1. Global is the top level settings applied to all mocks and stubs.
+| global | mock |  stub  |  |  |   2. Mock is an object instance of a particular class.
+|        |      +--------|  |  |   3. Stub is a method defined with given parameters and corresponding
+|        +------------------+  |      return values.
 +------------------------------+
 ```
 
