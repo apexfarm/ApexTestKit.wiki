@@ -1,113 +1,227 @@
-![](https://img.shields.io/badge/version-4.0.0%20preview-orange.svg) ![](https://img.shields.io/badge/build-passing-brightgreen.svg) ![](https://img.shields.io/badge/coverage-93%25-brightgreen.svg)
-
-[Mockito](https://site.mockito.org/) BDD flavor has been brought into Apex Test Kit with some twists. Some developments are still needed before its final release, such as:
-
-1. Implement "in order" verification. (This is the only major feature currently missing.)
-2. Add more exceptions and guards to help developers understand how to use the BDD API correctly.
-3. Add more unit tests to cover wide variety scenarios.
+[Mockito](https://site.mockito.org/) BDD flavor has been brought into Apex Test Kit with some twists.
 
 ```java
-ATKMockTest mock = (ATKMockTest) ATK.mock(ATKMockTest.class);
-ATK.startStubbing();
+YourClass mock = (YourClass) ATK.mock(YourClass.class);
 // Given
-ATK.given(mock.doWithInteger(1)).willReturn('return 1');
+ATK.startStubbing();
+ATK.given(mock.doSomething()).willReturn('Sth.');
 ATK.stopStubbing();
 
 // When
-String returnValue = mock.doWithInteger(1);
+String returnValue = mock.doSomething();
 
 // Then
-System.assertEquals('return 1', returnValue);
-((ATKMockTest) ATK.then(mock).should().once()).doWithInteger(1);
+System.assertEquals('Sth.', returnValue);
+((ATKMockTest) ATK.then(mock).should().once()).doSomething();
 ```
 
-| Environment           | Installation Link                                            | Version           |
-| --------------------- | ------------------------------------------------------------ | ----------------- |
-| Production, Developer | <a target="_blank" href="https://login.salesforce.com/packaging/installPackage.apexp?p0=04t2v000007GUCxAAO"><img src="https://github.com/apexfarm/ApexTestKit/raw/master/docs/images/deploy-button.png"></a> | ver 4.0.0 preview |
-| Sandbox               | <a target="_blank" href="https://test.salesforce.com/packaging/installPackage.apexp?p0=04t2v000007GUCxAAO"><img src="https://github.com/apexfarm/ApexTestKit/raw/master/docs/images/deploy-button.png"></a> | ver 4.0.0 preview |
+## 1. Strictness
 
-Please give your feedback in GitHub issue <a href="https://github.com/apexfarm/ApexTestKit/issues/34" target="_blank">v4.0 with BDD</a>, any missing features or API suggestions are welcomed. Also please help give a star if you like the BDD feature, it might help accelerate the release :).
+ATK begins with the most strict settings by default, and developers can use setting methods to gradually relax them. Each of the following setting methods can only work within its corresponding strictness.
 
-## Table of Contents
+| Strictness   | `stubbedVoids()` | `defaultAnswer()` | `stubOnly()`                                                 |
+| ------------ | ---------------- | ----------------- | ------------------------------------------------------------ |
+| Strict Mode  | ✓                |                   | ✓                                                            |
+| Lenient Mode |                  | ✓                 | ✓                                                            |
+|              |                  |                   | **When** step cannot track stub-only invocations<br />**Then** step cannot verify stub-only invocations |
 
-- [1. Given Statements](#1-given-statements)
-  - [1.1 Three Rules](#11-three-rules)
-  - [1.2 Answers](#12-answers)
-- [2. Then Statements](#2-then-statements)
-  - [2.1 Verification Modes](#21-verification-modes)
-  - [2.2-Assertion Messages](#22-assertion-messages)
-- [3. Argument Matchers](#3-argument-matchers)
-  - [3.1 Type Matchers](#31-type-matchers)
-    - [Any Types](#any-types)
-    - [Primitives](#primitives)
-    - [Collections](#collections)
-  - [3.2 Value Matchers](#32-value-matchers)
-    - [References](#references)
-    - [Equals](#equals)
-    - [Non Equals](#non-equals)
-    - [Comparisons](#comparisons)
-    - [Strings](#strings)
-    - [sObjects](#sobjects)
-  - [3.3 Logical Matchers](#33-logical-matchers)
-    - [AND](#and)
-    - [OR](#or)
-    - [NOR](#nor) 
+### 1. 1 Strict Mode
 
-## 1. Given Statements
+Strict mode is the default strictness enforced for all mocking activities. It helps write clean mocking codes and increase productivity. In strict mode, ATK will:
 
-### 1.1 Three Rules
+1. Fail unstubbed method invocation immediately.
+2. Mark stubbed method invocation as verified implicitly for the `haveNoMoreInteractions()` calls.
+3. Detect unused stubs at the end of test with `haveNoUnusedStubs()` calls.
 
-**Rule 1**: Given statements must be wrapped between `ATK.startStubbing()` and `ATK.stopStubbing()` statements.
+In strict mode, void methods can be treated as stubbed methods and automatically verified:
 
 ```java
-ATKMockTest mock = (ATKMockTest) ATK.mock(ATKMockTest.class);
+// 1. global level
+ATK.mock().withSettings().stubbedVoids();
+// 2. mock level
+ATK.mock(YourClass.class, ATK.withSettings().stubbedVoids());
+```
+
+### 1.2 Lenient Mode
+
+In lenient mode, unstubbed methods will return default values, and they have to be explicitly verified for the `haveNoMoreInteractions()` calls. Use `lenient()` to enable lenient mode:
+
+```java
+// 1. global level
+ATK.mock().withSettings().lenient();
+// 2. mock level
+ATK.mock(YourClass.class, ATK.withSettings().lenient());
+// 3. stub level
+ATK.lenient().given(mock.doSomething()).willReturn('Sth.');
+```
+
+In lenient mode, default answers can be specified differently at two levels:
+
+```java
+// 1. global level
+ATK.mock().withSettings().lenient().defaultAnswer(ATK.RETURNS_DEFAULTS);
+// 2. mock level
+ATK.mock(YourClass.class, ATK.RETURNS_DEFAULTS);
+ATK.mock(YourClass.class, ATK.withSettings().lenient().defaultAnswer(ATK.RETURNS_DEFAULTS));
+```
+
+| Default Answers        | Description                                                  |
+| ---------------------- | ------------------------------------------------------------ |
+| `ATK.RETURNS_DEFAULTS` | Return zeros, false, empty strings, empty collections (list, set, map), and then nulls. This is also the default behavior in lenient mode. |
+| `ATK.RETURNS_SELF`     | Return itself whenever a method is invoked that returns a Type equal to the class or a superclass. |
+| `ATK.RETURNS_MOCKS`    | Return ordinary values (zeros, false, empty string, empty collections) first, then it tries to return mocks. If the return type cannot be mocked (e.g. is final) then plain `null` is returned. |
+| Custom Answers         | Custom default answers can also be supplied to the `defaultAnswer()` method, please check [Answer Customization](#answer-customization) for detail. |
+
+## 2. Mock Settings
+
+As you have already seen, settings can be applied at three levels from high to low. Lower level settings will override the higher level settings:
+
+```
++------------------------------+
+|        +------------------+  |
+|        |      +--------+  |  |
+| global | mock |  stub  |  |  |
+|        |      +--------|  |  |
+|        +------------------+  |
++------------------------------+
+```
+| Mock API Name                                               | Example                                                    |
+| ----------------------------------------------------------- | ---------------------------------------------------------- |
+| `ATK.GlobalSettings ATK.mock()`                             | `ATK.mock().withSettings().lenient();`                     |
+| `Object ATK.mock(Type mockType)`                            | `ATK.mock(YourClass.class);`                               |
+| `Object ATK.mock(Type mockType, ATK.Answer defaultAnswer)`  | `ATK.mock(YourClass.class, ATK.RETURNS_DEFAULTS);`         |
+| `Object ATK.mock(Type mockType, ATK.MockSettings settings)` | `ATK.mock(YourClass.class, ATK.withSettings().lenient());` |
+
+### 2.1 Global  Level  Settings
+
+Global settings are defined with `ATK.mock().withSettings()`.
+
+```java
+ATK.mock().withSettings()
+    .stubbedVoids()                      // In strict mode, void methods are treated as stubbed methods and automatically verified.
+    .lenient()                           // Enable lenient mode.
+    .defaultAnswer(ATK.RETURNS_DEFAULTS) // Specify default answers for lenient mode.
+    .stubOnly()                          // In either strict or lenient mode, any interactions can neither be tracked nor verified.
+    .verbose();                          // For development/debug purpose to print verbose messages.
+```
+
+### 2.2 Mock Level Settings
+
+```java
+YourClass mock = (YourClass) ATK.mock(YourClass.class, ATK.withSettings()
+    .name('mock')                        // This name is used in exception message, otherwise "[YourClass]" is used as instance name.
+    .stubbedVoids()                      // In strict mode, void methods are treated as stubbed methods and automatically verified.
+    .lenient()                           // Enable lenient mode.
+    .defaultAnswer(ATK.RETURNS_DEFAULTS) // Specify default answers for lenient mode.
+    .stubOnly()                          // In either strict or lenient mode, any interactions can neither be tracked nor verified.
+    .verbose());                         // For development/debug purpose to print verbose messages.
+```
+
+
+### 2.3 Stub Level Settings
+
+`ATK.lenient()` is the only stub level setting used to bypass the strict mode.
+
+```java
+ATK.lenient().given(mock.doWithInteger(1)).willReturn('one');
+((YourClass) ATK.lenient().willReturn('one').given(mock)).doWithInteger(1);
+```
+
+## 3. Given Steps
+
+### 3.1 Five Rules
+
+Please consider the following five rules carefully before define stubs in the given steps.
+
+```java
+YourClass mock = (YourClass) ATK.mock(YourClass.class);
+
+// 1. Given Statements must defined between ATK.startStubbing() and ATK.stopStubbing().
 ATK.startStubbing();
-// Given Statements Here!
+
+// 2. The following two flavors define the same behavior. 
+ATK.given(mock.doWithInteger(1)).willReturn('one');               // 2-1. Flavor 1
+((YourClass) ATK.willReturn('one').given(mock)).doWithInteger(1); // 2-2. Flavor 2
+
+// 3. Only the second flavor can be used for void methods.
+((YourClass) ATK.willDoNothing().given(mock)).doVoidReturn();
+
+// 4. Matchers can be used to define the stubs with arbitrary arguments.
+ATK.given(mock.doWithInteger(ATK.anyInteger())).willReturn('any');
+ATK.given(mock.doWithInteger(ATK.gte(1)).willReturn('>=1');
+
+// 5. Latter Stub with same arguments can override the former one.
+ATK.given(mock.doWithInteger(1).willReturn('one');           // 5-1. Cannot be matched
+ATK.given(mock.doWithInteger(ATK.gte(1)).willReturn('>=1');  // 5-2. Will be matched
+
 ATK.stopStubbing();
 ```
 
-**Rule 2**: There are two flavors to declare given statements.  The following two will define the same behavior.
+### 3.2 Answers
 
-```java
-// Flavor 1
-ATK.given(mock.doWithInteger(1)).willReturn('return 1');
-
-// Flavor 2
-((ATKMockTest) ATK.willReturn('return 1').given(mock)).doWithInteger(1);
-```
-
-However only the latter flavor can be used for methods that return void.
-
-```java
-((ATKMockTest) ATK.willDoNothing().given(mock)).doVoidReturn(1);
-```
-
-**Rule 3**: Argument matchers can be used to match arbitrary arguments.
-
-```java
-ATK.given(mock.doWithInteger(ATK.eqInteger(1)).willReturn('return 1');
-ATK.given(mock.doWithInteger(ATK.anyInteger())).willReturn('return any integer');
-```
-
-### 1.2 Answers
+Here are the APIs to define answers for the stubs in the give steps.
 
 | API Name                        | Description                                                  |
 | ------------------------------- | ------------------------------------------------------------ |
 | `willReturn(Object value)`      | Return any value that compatible with the target method return type. |
-| `willAnswer(ATK.Answer answer)` | Return a customized answer dynamically according to conditions such as arguments. |
+| `willAnswer(ATK.Answer answer)` | Return a customized answer dynamically according to conditions such as arguments and return type. |
 | `willThrow(Exception exp)`      | Throw the exception when target method is called.            |
-| `willDoNothing()`               | Return `null`.                                               |
+| `willDoNothing()`               | Return `null`. Supposed to be called with void methods only. |
 
-## 2. Then Statements
+#### Answer Chaining
 
-This is the only flavor to declare then statements. And same as given statements, argument matchers can be used as well.
+Answers can be chained for a particular stub, and their values will be returned one by one in the defining order for each interaction. If the answers are exhausted, `null` will be returned instead. Here is an example:
 
 ```java
-((ATKMockTest) ATK.then(mock).should().once()).doWithInteger(1);
-((ATKMockTest) ATK.then(mock).should().once()).doWithInteger(ATK.anyInteger());
+YourClass mock = (YourClass) ATK.mock(YourClass.class);
+ATK.startStubbing();
+ATK.given(mock.doWithInteger(1)).willReturn('one').willReturn('another one');
+ATK.stopStubbing();
+
+System.assertEquals('one', mock.doWithInteger(1));
+System.assertEquals('another one', mock.doWithInteger(1));
+System.assertEquals(null, mock.doWithInteger(1));
 ```
 
-### 2.1 Verification Modes
+#### Answer Customization
+
+Customized answers can be supplied to both `defaultAnswer()` and `willAnswer()` methods.
+
+```java
+public class YourCustomAnswer implements ATK.Answer {
+    public Object answer(ATK.Invocation invocation) {
+        // ...
+    }
+}
+
+ATK.mock(YourClass.class, ATK.withSettings().defaultAnswer(new YourCustomAnswer()));
+ATK.given(mock.doWithInteger(1)).willAnswer(new YourCustomAnswer()); // mock is created elsewhere
+```
+
+| `ATK.Invocation` Properties | Description                                                  |
+| --------------------------- | ------------------------------------------------------------ |
+| `Object mock`               | The mock object.                                             |
+| `Type mockType`             | The mock type.                                               |
+| `ATK.Method method`         | The method metadata, also reference to `ATK.method` properties below. |
+| `List<Object> arguments`    | The `Arguments` passed into the invocation.                  |
+
+| `ATK.Method` Properties   | Description                 |
+| ------------------------- | --------------------------- |
+| `String name`             | The method name.            |
+| `Type returnType`         | The method return type.     |
+| `List<String> paramNames` | The method parameter names. |
+| `List<Type> paramTypes`   | The method parameter types. |
+
+## 4. Then Steps
+
+This is the only flavor to declare then statements. And as the same as given statements, argument matchers can be used as well.
+
+```java
+((YourClass) ATK.then(mock).should().once()).doWithInteger(1);
+((YourClass) ATK.then(mock).should().once()).doWithInteger(ATK.anyInteger());
+```
+
+### 4.1 Verification Mode
 
 | API Name             | Alias To     | Description                                      |
 | -------------------- | ------------ | ------------------------------------------------ |
@@ -119,9 +233,44 @@ This is the only flavor to declare then statements. And same as given statements
 | `atMostOnce()`       | `atMost(1)`  | Allows at-most-once verification.                |
 | `atMost(Integer n)`  |              | Allows at-most-n verification.                   |
 
-### 2.2 Assertion Messages
+| API Name                   | Description                                                  | Example                                            |
+| -------------------------- | ------------------------------------------------------------ | -------------------------------------------------- |
+| `haveNoInteractions()`     | Fail if there are any interactions with the mock in when steps. | `ATK.then(mock).should().haveNoInteractions()`     |
+| `haveNoMoreInteractions()` | Fail if there are any interactions unverified with the mock. | `ATK.then(mock).should().haveNoMoreInteractions()` |
+| `haveNoUnusedStubs()`      | Fail if there are any unused/unmatched stubs in when steps.  | `ATK.then(mock).should().haveNoUnusedStubs()`      |
 
-Here are sample assertion messages. The generated method signature could be different than the one defined in the test classes, such as all exact values will be replaced by `ATK.eq()` matchers.
+### 4.2 In-Order  Verification
+
+```java
+YourClass mock = (YourClass) ATK.mock(YourClass.class, ATK.withSettings().lenient());
+
+mock.doWithInteger(1);
+mock.doWithInteger(1);
+mock.doWithInteger(2);
+mock.doWithInteger(1);
+
+ATK.InOrder inOrder = ATK.InOrder(mock);
+
+((YourClass) ATK.then(mock).should(inOrder).times(2)).doWithInteger(1);
+((YourClass) ATK.then(mock).should(inOrder).times(1)).doWithInteger(2);
+((YourClass) ATK.then(mock).should(inOrder).times(1)).doWithInteger(1);
+
+ATK.then(mock).should(inOrder).haveNoMoreInteractions();
+```
+
+Not all verification modes are supported by in-order verifications. Please stick to the following verification modes with `should(ATK.InOrder inOrder)`:
+
+| API Name                   | Descriptions                                                 |
+| -------------------------- | ------------------------------------------------------------ |
+| `never()`                  | Verifies that interaction did not happen.                    |
+| `once()`                   | Verifies that interaction happened exactly once.             |
+| `times(Integer n)`         | Allows verifying exact number of invocations.                |
+| `calls(Integer n)`         | Non-greedy verifications. Check Mockito wiki [Greedy Algorithm of Verification InOrder](https://github.com/mockito/mockito/wiki/Greedy-algorithm-of-verification-InOrder) for detail. |
+| `haveNoMoreInteractions()` | In-order verifications are tracked in a different context, so even in strict mode, all interactions should be exhausted with verifications explicitly. |
+
+### 4.3 Assert Messages
+
+Here are sample assertion messages. The generated method signature could be different than the one defined in the test classes, such as all exact values will be replaced by `ATK.eq()` matchers. In future this is an area I will continuously improve, to help developers better understand the message contexts.
 
 ```
 Expected "[ATKMockTest].doWithIntegers(ATK.eq(1))" to be called 1 time(s). But has been called 0 time(s).
@@ -129,7 +278,7 @@ Expected "[ATKMockTest].doWithIntegers(ATK.eq(1))" to be called at least 3 time(
 Expected "[ATKMockTest].doWithIntegers(ATK.eq(1))" to be called at most 3 time(s). But has been called 0 time(s).
 ```
 
-## 3. Argument Matchers
+## 5. Matchers
 
 Please don't mix exact values and matchers in one given statement, either use exact values or matchers for all arguments.
 
@@ -142,7 +291,7 @@ ATK.given(mock.doWithIntegers(ATK.eqInteger(1), ATK.eqInteger(2), ATK.eqInteger(
 ATK.given(mock.doWithIntegers(1, 2, ATK.eqInteger(3)).willReturn('1, 2, 3');
 ```
 
-### 3.1 Type Matchers
+### 5.1 Type Matchers
 
 #### Any Types
 
@@ -164,6 +313,7 @@ Please supply exactly the same type used by the matched argument, neither ancest
 | `Decimal anyDecimal()`   | `ATK.any(Decimal.class)`     | Only allow valued `Decimal`, excluding nulls.                |
 | `Date anyDate()`         | `ATK.any(Date.class)`        | Only allow valued `Date`, excluding nulls.                   |
 | `Datetime anyDatetime()` | `ATK.any(Datetime.class)`    | Only allow valued `Datetime`, excluding nulls.               |
+| `Time anyTime()` | `ATK.any(Time.class)` | Only allow valued `Time`, excluding nulls. |
 | `Id anyId()`             | `ATK.any(Id.class)`          | Only allow valued `Id`, excluding nulls.                     |
 | `String anyString()`     | `ATK.any(String.class)`      | Only allow valued `String`, excluding nulls.                 |
 | `Boolean anyBoolean()`   | `ATK.any(Boolean.class)`     | Only allow valued `Boolean`, excluding nulls.                |
@@ -178,7 +328,7 @@ Please supply exactly the same type used by the matched argument, neither ancest
 | `SObject anySObject()`     | Only allow non-null `SObject`. | `ATK.anySObject()` |
 | `List<SObject> anySObjectList()`     | Only allow non-null `List<SObject>`, such as `List<Account>` etc. | `ATK.anySObjectList()` |
 
-### 3.2 Value Matchers
+### 5.2 Value Matchers
 
 #### References
 | API Name | Description |
@@ -198,46 +348,40 @@ Please supply exactly the same type used by the matched argument, neither ancest
 |`Decimal eqDecimal(Decimal value)`| `(Decimal) ATK.eq(123.0)` | `Decimal` argument that is equal to the given value. |
 |`Date eqDate(Date value)`| `(Date) ATK.eq(Date.today())` | `Date` argument that is equal to the given value. |
 |`Datetime eqDatetime(Datetime value)`| `(Datetime) ATK.eq(Datetime.now())` | `Datetime` argument that is equal to the given value. |
+|`Time eqTime(Time value)`| `(Time) ATK.eq(Time.newInstance(0, 0, 0, 0))` | `Time` argument that is equal to the given value. |
 |`Id eqId(Id value)`| `(Id) ATK.eq(accountId)` | `Id` argument that is equal to the given value. |
 |`String eqString(String value)`| `(String) ATK.eq('In Progress')` | `String` argument that is equal to the given value. |
 |`Boolean eqBoolean(Boolean value)`| `(Boolean) ATK.eq(true)` | `Boolean` argument that is equal to the given value. |
 
 #### Non Equals
 
-| API Name | Description |
-| ---- | ---- |
-|`Object ne(Object value)`| Object argument that is not equal to the given value. |
-|`Integer neInteger(Integer value)`| `Integer` argument that is not equal to the given value. |
-|`Long neLong(Long value)`| `Long` argument that is not equal to the given value. |
-|`Double neDouble(Double value)`| `Double` argument that is not equal to the given value. |
-|`Decimal neDecimal(Decimal value)`| `Decimal` argument that is not equal to the given value. |
-|`Date neDate(Date value)`| `Date` argument that is not equal to the given value. |
-|`Datetime neDatetime(Datetime value)`| `Datetime` argument that is not equal to the given value. |
-|`Id neId(Id value)`| `Id` argument that is not equal to the given value. |
-|`String neString(String value)`| `String` argument that is not equal to the given value. |
-|`Boolean neBoolean(Boolean value)`| `Boolean` argument that is not equal to the given value. |
+| API Name | Alias To | Description |
+| ---- | ---- | ---- |
+|`Object ne(Object value)`| | Object argument that is not equal to the given value. |
+|`Integer neInteger(Integer value)`| `(Integer) ATK.ne(123)` | `Integer` argument that is not equal to the given value. |
+|`Long neLong(Long value)`| `(Long) ATK.ne(123L)` | `Long` argument that is not equal to the given value. |
+|`Double neDouble(Double value)`| `(Double) ATK.ne(123.0D)` | `Double` argument that is not equal to the given value. |
+|`Decimal neDecimal(Decimal value)`| `(Decimal) ATK.ne(123.0)` | `Decimal` argument that is not equal to the given value. |
+|`Date neDate(Date value)`| `(Date) ATK.ne(Date.today())` | `Date` argument that is not equal to the given value. |
+|`Datetime neDatetime(Datetime value)`| `(Datetime) ATK.ne(Datetime.now())` | `Datetime` argument that is not equal to the given value. |
+|`Time neTime(Datetime value)`| `(Time) ATK.ne(Time.newInstance(0, 0, 0, 0))` | `Time` argument that is not equal to the given value. |
+|`Id neId(Id value)`| `(Id) ATK.ne(accountId)` | `Id` argument that is not equal to the given value. |
+|`String neString(String value)`| `(String) ATK.ne('In Progress')` | `String` argument that is not equal to the given value. |
+|`Boolean neBoolean(Boolean value)`| `(Boolean) ATK.ne(true)` | `Boolean` argument that is not equal to the given value. |
 
 #### Comparisons
 
-Comparison matchers need to be casted to their targeting argument types with the following syntax:
-
-```java
-// Correct
-ATK.given(mock.doWithInteger(ATK.gt(10).asInteger())).willReturn('> 10');
-    
-// Wrong - Error will be thrown
-ATK.given(mock.doWithInteger((Integer) ATK.gt(10))).willReturn('> 10');
-```
+Comparison matchers are overloaded with the following primitive types: `Integer`, `Long`, `Double`, `Decimal`, `Date`, `Datetime`, `Time`, `Id`, `String`.
 
 | API Name | Description | Example |
 | ---- | ---- | ---- |
-| `gt(Object value)` | Greater than the given value. | `ATK.gt(10L).asLong()` |
-| `gte(Object value)` | Greater than or equal to the given value. | `ATK.gte(10.0D).asDouble()` |
-| `lt(Object value)` | Less than the given value. | `ATK.lt(10.0).asDecimal()` |
-| `lte(Object value)` | Less than or equal to the given value. | `ATK.lte(Date.today()).asDate()` |
-| `between(Object min, Object max)` | Between the given values. `min` and `max` values are included, same behavior as the `BETWEEN` keyword used in SQL. | `ATK.between(1, 10).asInteger()` |
-| `between(Object min, Object max, Boolean inclusive)` | `inclusive = false` to exclude boundary values. | `ATK.between(1, 10, true).asInteger()` |
-| `between(Object min, Boolean minInclusive, Object max, Boolean maxInclusive)` | Finer control to the `min` and `max` inclusive behaviors. | `ATK.between(1, false, 10, true).asInteger()` |
+| `gt(Object value)` | Greater than the given value. | `ATK.gt(10L)` |
+| `gte(Object value)` | Greater than or equal to the given value. | `ATK.gte(10.0D)` |
+| `lt(Object value)` | Less than the given value. | `ATK.lt(10.0)` |
+| `lte(Object value)` | Less than or equal to the given value. | `ATK.lte(Date.today())` |
+| `between(Object min, Object max)` | Between the given values. `min` and `max` values are inclusive, same behavior as the `BETWEEN` keyword used in SQL. | `ATK.between(1, 10)` |
+| `between(Object min, Object max, Boolean inclusive)` | Use `inclusive = false` to exclude boundary values. | `ATK.between(1, 10, true)` |
+| `between(Object min, Boolean minInclusive, Object max, Boolean maxInclusive)` | Finer control to the `min` and `max` inclusive behaviors. | `ATK.between(1, false, 10, true)` |
 
 #### Strings
 
@@ -260,14 +404,11 @@ ATK.given(mock.doWithInteger((Integer) ATK.gt(10))).willReturn('> 10');
 | `SObject sObjectWith(Map<SObjectField, Object> value)` | `ATK.sObjectWith(new Map<SObjectField, Object> {})` |
 | `LIst<SObject> sObjectListWith(SObjectField field, Object value)` | `ATK.sObjectListWith(Opportunity.StageName, 'Open')` |
 | `LIst<SObject> sObjectListWith(Map<SObjectField, Object> value)` | `ATK.sObjectListWith(new Map<SObjectField, Object> {})` |
-| `LIst<SObject> sObjectListWith(List<Map<SObjectField, Object>> value, Boolean inOrder)` | `ATK.sObjectListWith(new List<Map<SObjectField, Object>>{}` |
+| `LIst<SObject> sObjectListWith(List<Map<SObjectField, Object>> value, Boolean inOrder)` | `ATK.sObjectListWith(new List<Map<SObjectField, Object>>{})` |
 
-### 3.3 Logical Matchers
-
-Only matchers are allowed to be used as arguments for logical matchers, for example:
+### 5.3 Logical Matchers
 
 ```java
-// Type casting is no longer need for ATK.gt and ATK.lt, since they are wrapped within the logical matcher.
 ATK.given(mock.doWithInteger((Integer) ATK.allOf(ATK.gt(1), ATK.lt(10)))).willReturn('arg > 1 AND arg < 10');
 ```
 
@@ -302,3 +443,6 @@ ATK.given(mock.doWithInteger((Integer) ATK.allOf(ATK.gt(1), ATK.lt(10)))).willRe
 | `Object noneOf(Object arg1, Object arg2, Object arg3, Object arg4, Object arg5)` | Logical NOR operator. |
 | `Object noneOf(List<Object> args)`                           | Logical NOR operator. |
 
+------
+
+## Happy Hacking!
