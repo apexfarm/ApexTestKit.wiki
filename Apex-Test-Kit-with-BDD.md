@@ -30,8 +30,8 @@ ATK begins with the most strict settings by default, and developers can use [set
 Strict mode is the default strictness enforced for all mocking activities. It helps write clean mocking codes and increase productivity. In strict mode, ATK will:
 
 1. Fail unstubbed method invocation immediately.
-2. Mark stubbed method invocation as verified implicitly for the [`haveNoMoreInteractions()`](#4.1-verification-mode) calls.
-3. Detect unused stubs at the end of test with [`haveNoUnusedStubs()`](#4.1-verification-mode) calls.
+2. Mark stubbed method invocation as verified implicitly for the [`haveNoMoreInteractions()`](#41-verification-mode) calls.
+3. Detect unused stubs at the end of test with [`haveNoUnusedStubs()`](#41-verification-mode) calls.
 
 In strict mode, void methods can be treated as stubbed methods and automatically verified, by setting `stubbedVoids()`:
 
