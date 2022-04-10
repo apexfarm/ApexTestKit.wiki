@@ -120,12 +120,15 @@ YourClass mock = (YourClass) ATK.mock(YourClass.class, ATK.withSettings()
 ATK.lenient().given(mock.doWithInteger(1)).willReturn('one');
 ((YourClass) ATK.lenient().willReturn('one').given(mock)).doWithInteger(1);
 ```
-| Mock API Name                                               | Description                                             | Example                                                    |
-| ----------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------- |
-| `ATK.GlobalSettings ATK.mock()`                             | Define global settings.                                 | `ATK.mock().withSettings().lenient();`                     |
-| `Object ATK.mock(Type mockType)`                            | Create mock for the class type.                         | `ATK.mock(YourClass.class);`                               |
-| `Object ATK.mock(Type mockType, ATK.Answer defaultAnswer)`  | Create mock for the class type with default answers.    | `ATK.mock(YourClass.class, ATK.RETURNS_DEFAULTS);`         |
-| `Object ATK.mock(Type mockType, ATK.MockSettings settings)` | Create mock for the class type with dedicated settings. | `ATK.mock(YourClass.class, ATK.withSettings().lenient());` |
+
+Here are the series of `ATK.mock()` methods overloaded for different purposes:
+
+| Mock API Name                                               | Description                                           | Example                                                    |
+| ----------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------- |
+| `ATK.GlobalSettings ATK.mock()`                             | Only used to define global settings.                  | `ATK.mock().withSettings().lenient();`                     |
+| `Object ATK.mock(Type mockType)`                            | Create mock for a class type.                         | `ATK.mock(YourClass.class);`                               |
+| `Object ATK.mock(Type mockType, ATK.Answer defaultAnswer)`  | Create mock for a class type with default answers.    | `ATK.mock(YourClass.class, ATK.RETURNS_DEFAULTS);`         |
+| `Object ATK.mock(Type mockType, ATK.MockSettings settings)` | Create mock for a class type with dedicated settings. | `ATK.mock(YourClass.class, ATK.withSettings().lenient());` |
 
 ## 3. Given Steps
 
