@@ -1,4 +1,4 @@
-## [Apex Test Kit with BDD](Apex-Test-Kit-with-BDD)
+[Apex Test Kit with BDD](Apex-Test-Kit-with-BDD)
 
 - [1. Strictness](#1-strictness)
   - [1. 1 Strict Mode](#1-1-strict-mode)
@@ -32,4 +32,4 @@
     - [AND](#and)
     - [OR](#or)
     - [NOR](#nor)
-- [Happy Hacking!](
+- [Happy Hacking!](#happy-hacking)
