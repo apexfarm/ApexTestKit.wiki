@@ -1,4 +1,4 @@
-[Mockito](https://site.mockito.org/) BDD flavor has been brought into Apex Test Kit with some twists.
+[Mockito](https://site.mockito.org/) BDD flavor has been ported into Apex Test Kit with some twists.
 
 ```java
 YourClass mock = (YourClass) ATK.mock(YourClass.class);
@@ -17,7 +17,7 @@ System.assertEquals('Sth.', returnValue);
 
 ## 1. Strictness
 
-ATK begins with the most strict settings by default, and developers can use setting methods to gradually relax them. Each of the following setting methods can only work within its corresponding strictness.
+ATK begins with the most strict settings by default, and developers can use [setting methods](#2-mock-settings) to gradually relax them. Each of the following setting methods can only work within its corresponding strictness.
 
 | Strictness   | `stubbedVoids()` | `defaultAnswer()` | `stubOnly()`                                                 |
 | ------------ | ---------------- | ----------------- | ------------------------------------------------------------ |
@@ -30,10 +30,10 @@ ATK begins with the most strict settings by default, and developers can use sett
 Strict mode is the default strictness enforced for all mocking activities. It helps write clean mocking codes and increase productivity. In strict mode, ATK will:
 
 1. Fail unstubbed method invocation immediately.
-2. Mark stubbed method invocation as verified implicitly for the `haveNoMoreInteractions()` calls.
-3. Detect unused stubs at the end of test with `haveNoUnusedStubs()` calls.
+2. Mark stubbed method invocation as verified implicitly for the [`haveNoMoreInteractions()`](#4.1-verification-mode) calls.
+3. Detect unused stubs at the end of test with [`haveNoUnusedStubs()`](#4.1-verification-mode) calls.
 
-In strict mode, void methods can be treated as stubbed methods and automatically verified:
+In strict mode, void methods can be treated as stubbed methods and automatically verified, by setting `stubbedVoids()`:
 
 ```java
 // 1. global level
@@ -44,7 +44,7 @@ ATK.mock(YourClass.class, ATK.withSettings().stubbedVoids());
 
 ### 1.2 Lenient Mode
 
-In lenient mode, unstubbed methods will return default values, and they have to be explicitly verified for the `haveNoMoreInteractions()` calls. Use `lenient()` to enable lenient mode:
+In lenient mode, unstubbed methods will return default values, and they have to be explicitly verified for the `haveNoMoreInteractions()` calls. Use `lenient()` to enable lenient mode at three setting levels:
 
 ```java
 // 1. global level
@@ -55,7 +55,7 @@ ATK.mock(YourClass.class, ATK.withSettings().lenient());
 ATK.lenient().given(mock.doSomething()).willReturn('Sth.');
 ```
 
-In lenient mode, default answers can be specified differently at two levels:
+Here are the ways to specify different default answers at global and mock levels:
 
 ```java
 // 1. global level
@@ -67,8 +67,8 @@ ATK.mock(YourClass.class, ATK.withSettings().lenient().defaultAnswer(ATK.RETURNS
 
 | Default Answers        | Description                                                  |
 | ---------------------- | ------------------------------------------------------------ |
-| `ATK.RETURNS_DEFAULTS` | Return zeros, false, empty strings, empty collections (list, set, map), and then nulls. This is also the default behavior in lenient mode. |
-| `ATK.RETURNS_SELF`     | Return itself whenever a method is invoked that returns a Type equal to the class or a superclass. |
+| `ATK.RETURNS_DEFAULTS` | Return zeros, false, empty strings, empty collections (list, set, map), and then nulls. This is the **default** behavior. |
+| `ATK.RETURNS_SELF`     | Return mock itself whenever a method is invoked that returns a Type equal to the class or a superclass. |
 | `ATK.RETURNS_MOCKS`    | Return ordinary values (zeros, false, empty string, empty collections) first, then it tries to return mocks. If the return type cannot be mocked (e.g. is final) then plain `null` is returned. |
 | Custom Answers         | Custom default answers can also be supplied to the `defaultAnswer()` method, please check [Answer Customization](#answer-customization) for detail. |
 
@@ -85,12 +85,6 @@ As you have already seen, settings can be applied at three levels from high to l
 |        +------------------+  |
 +------------------------------+
 ```
-| Mock API Name                                               | Example                                                    |
-| ----------------------------------------------------------- | ---------------------------------------------------------- |
-| `ATK.GlobalSettings ATK.mock()`                             | `ATK.mock().withSettings().lenient();`                     |
-| `Object ATK.mock(Type mockType)`                            | `ATK.mock(YourClass.class);`                               |
-| `Object ATK.mock(Type mockType, ATK.Answer defaultAnswer)`  | `ATK.mock(YourClass.class, ATK.RETURNS_DEFAULTS);`         |
-| `Object ATK.mock(Type mockType, ATK.MockSettings settings)` | `ATK.mock(YourClass.class, ATK.withSettings().lenient());` |
 
 ### 2.1 Global  Level  Settings
 
@@ -98,23 +92,23 @@ Global settings are defined with `ATK.mock().withSettings()`.
 
 ```java
 ATK.mock().withSettings()
-    .stubbedVoids()                      // In strict mode, void methods are treated as stubbed methods and automatically verified.
-    .lenient()                           // Enable lenient mode.
+    .stubbedVoids() // In strict mode, void methods are treated as stubbed methods and automatically verified.
+    .lenient()      // Enable lenient mode.
     .defaultAnswer(ATK.RETURNS_DEFAULTS) // Specify default answers for lenient mode.
-    .stubOnly()                          // In either strict or lenient mode, any interactions can neither be tracked nor verified.
-    .verbose();                          // For development/debug purpose to print verbose messages.
+    .stubOnly()     // In either strict or lenient mode, any interactions can neither be tracked nor verified.
+    .verbose();     // For development/debug purpose to print verbose messages.
 ```
 
 ### 2.2 Mock Level Settings
 
 ```java
 YourClass mock = (YourClass) ATK.mock(YourClass.class, ATK.withSettings()
-    .name('mock')                        // This name is used in exception message, otherwise "[YourClass]" is used as instance name.
-    .stubbedVoids()                      // In strict mode, void methods are treated as stubbed methods and automatically verified.
-    .lenient()                           // Enable lenient mode.
+    .name('mock')   // This name is used in exception message, otherwise "[YourClass]" is used as instance name.
+    .stubbedVoids() // In strict mode, void methods are treated as stubbed methods and automatically verified.
+    .lenient()      // Enable lenient mode.
     .defaultAnswer(ATK.RETURNS_DEFAULTS) // Specify default answers for lenient mode.
-    .stubOnly()                          // In either strict or lenient mode, any interactions can neither be tracked nor verified.
-    .verbose());                         // For development/debug purpose to print verbose messages.
+    .stubOnly()     // In either strict or lenient mode, any interactions can neither be tracked nor verified.
+    .verbose());    // For development/debug purpose to print verbose messages.
 ```
 
 
@@ -126,6 +120,12 @@ YourClass mock = (YourClass) ATK.mock(YourClass.class, ATK.withSettings()
 ATK.lenient().given(mock.doWithInteger(1)).willReturn('one');
 ((YourClass) ATK.lenient().willReturn('one').given(mock)).doWithInteger(1);
 ```
+| Mock API Name                                               | Description                                             | Example                                                    |
+| ----------------------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------- |
+| `ATK.GlobalSettings ATK.mock()`                             | Define global settings.                                 | `ATK.mock().withSettings().lenient();`                     |
+| `Object ATK.mock(Type mockType)`                            | Create mock for the class type.                         | `ATK.mock(YourClass.class);`                               |
+| `Object ATK.mock(Type mockType, ATK.Answer defaultAnswer)`  | Create mock for the class type with default answers.    | `ATK.mock(YourClass.class, ATK.RETURNS_DEFAULTS);`         |
+| `Object ATK.mock(Type mockType, ATK.MockSettings settings)` | Create mock for the class type with dedicated settings. | `ATK.mock(YourClass.class, ATK.withSettings().lenient());` |
 
 ## 3. Given Steps
 
@@ -442,7 +442,5 @@ ATK.given(mock.doWithInteger((Integer) ATK.allOf(ATK.gt(1), ATK.lt(10)))).willRe
 | `Object noneOf(Object arg1, Object arg2, Object arg3, Object arg4)` | Logical NOR operator. |
 | `Object noneOf(Object arg1, Object arg2, Object arg3, Object arg4, Object arg5)` | Logical NOR operator. |
 | `Object noneOf(List<Object> args)`                           | Logical NOR operator. |
-
-------
 
 ## Happy Hacking!
